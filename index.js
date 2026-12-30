@@ -10,6 +10,8 @@ const {
     EmbedBuilder
 } = require("discord.js");
 
+const http = require("http");
+
 const client = new Client({
     intents: [
         GatewayIntentBits.Guilds,
@@ -150,5 +152,34 @@ if (!process.env.DISCORD_TOKEN || !process.env.CLIENT_ID) {
     console.error("Missing DISCORD_TOKEN or CLIENT_ID in your .env file.");
     process.exit(1);
 }
+
+const PORT = Number(process.env.PORT) || 3000;
+
+const server = http.createServer((req, res) => {
+    if (req.url === "/health") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        return res.end(JSON.stringify({ service: "VC Discord Bot", status: client.isReady() ? "online" : "starting" }));
+    }
+
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(`<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VC Discord Bot</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1020;color:#f4f7ff;font-family:Arial,sans-serif;padding:24px}
+main{width:min(560px,100%);background:#151d32;border:1px solid #293858;border-radius:20px;padding:32px;text-align:center;box-shadow:0 18px 60px #0006}
+.logo{font-size:48px}h1{margin:12px 0;color:#70a7ff}p{color:#c5d2e8;line-height:1.6}.status{display:inline-block;margin:14px 0;padding:10px 16px;border-radius:999px;background:#123b2a;color:#82f3b2;font-weight:bold}
+.commands{margin-top:20px;text-align:left;background:#0e1526;padding:16px;border-radius:12px}.commands code{color:#8ab4ff}footer{margin-top:22px;color:#8090aa;font-size:12px}
+</style>
+</head>
+<body><main><div class="logo">🎙️</div><h1>VC Discord Bot</h1><div class="status">● Service is running</div>
+<p>A voice channel management bot for Discord. Use the slash commands inside your server to manage voice channels.</p>
+<div class="commands"><strong>Available commands</strong><p><code>/movevc</code> — Move a member to a voice channel<br><code>/removevc</code> — Disconnect a member from voice<br><code>/seevc</code> — List who is in a voice channel</p></div>
+<footer>VC Bot • Status endpoint: /health</footer></main></body></html>`);
+});
+
+server.listen(PORT, "0.0.0.0", () => console.log(`VC website listening on port ${PORT}`));
 
 client.login(process.env.DISCORD_TOKEN);
